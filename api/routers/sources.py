@@ -34,6 +34,9 @@ from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import Asset, Notebook, Source
 from open_notebook.domain.transformation import Transformation
 from open_notebook.exceptions import InvalidInputError
+from urllib.parse import unquote
+from pydantic import BaseModel
+from typing import Dict, Any
 
 router = APIRouter()
 
@@ -608,8 +611,8 @@ def _is_source_file_available(source: Source) -> Optional[bool]:
 
 
 @router.get("/sources/{source_id}", response_model=SourceResponse)
-async def get_source(source_id: str):
-    """Get a specific source by ID."""
+async def get_source(source_id: str, include_text: bool = True):
+    """Get a specific source by ID. Pass include_text=false to skip full_text for faster loads."""
     try:
         source = await Source.get(source_id)
         if not source:
@@ -647,7 +650,7 @@ async def get_source(source_id: str):
             )
             if source.asset
             else None,
-            full_text=source.full_text,
+            full_text=source.full_text if include_text else None,
             embedded=embedded_chunks > 0,
             embedded_chunks=embedded_chunks,
             file_available=_is_source_file_available(source),
@@ -1026,3 +1029,4 @@ async def create_source_insight(source_id: str, request: CreateSourceInsightRequ
         raise HTTPException(
             status_code=500, detail=f"Error starting insight generation: {str(e)}"
         )
+
